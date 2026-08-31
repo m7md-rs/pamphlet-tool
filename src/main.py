@@ -36,6 +36,13 @@ def main():
     )
 
     impose.add_argument(
+        "--rtl",
+        dest="right_to_left",
+        action="store_true",
+        help="Horizontally mirror sheets to support RTL prints"
+    )
+
+    impose.add_argument(
         "-a", "--aggregate",
         dest="aggregate_signatures",
         action="store_true",
@@ -132,7 +139,7 @@ def handle_impose(args: argparse.Namespace):
     args.output_dir.mkdir(exist_ok=True)
 
     output_options = OutputOptions(args.output_dir, args.split_sides)
-    draw_options = DrawOptions(args.fold_marks, args.hole_count)
+    draw_options = DrawOptions(args.fold_marks, args.hole_count, args.right_to_left)
     signature_options = SignatureOptions(args.signature_size, args.aggregate_signatures)
 
     impose(args.input_path, output_options, draw_options, signature_options)

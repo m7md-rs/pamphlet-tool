@@ -28,8 +28,9 @@ class OutputOptions:
 class DrawOptions:
     fold_marks: bool
     hole_count: Optional[int]
+    right_to_left: bool
 
-    def any(self):
+    def any(self) -> bool:
         return self.fold_marks or self.use_hole_marks()
 
     def use_hole_marks(self) -> bool:
@@ -201,7 +202,7 @@ def impose_leaf(reader: PdfReader, leaf_index: int, first_page: int, last_page: 
     is_back_leaf  = lambda leaf_index : leaf_index % 2 == 0
     is_front_leaf = lambda leaf_index : leaf_index % 2 != 0
 
-    if is_back_leaf(leaf_index):
+    if is_back_leaf(leaf_index) ^ draw_options.right_to_left:
         leaf_page_indices = (last_page - leaf_index, first_page + leaf_index)
     else:
         leaf_page_indices = (first_page + leaf_index, last_page - leaf_index)
