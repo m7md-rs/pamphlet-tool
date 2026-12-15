@@ -105,6 +105,13 @@ def main():
     )
 
     pad.add_argument(
+        "-s", "--start",
+        dest="pad_start",
+        action="store_true",
+        help="Pad count pages at the start of the PDF"
+    )
+
+    pad.add_argument(
         "-o", "--output",
         dest="output_path",
         type=Path,
@@ -155,9 +162,9 @@ def handle_pad(args: argparse.Namespace):
             return
 
     if args.output_path is None:
-        pad(args.input_path, args.needed_padding, args.input_path)
+        pad(args.input_path, args.needed_padding, args.pad_start, args.input_path)
     else:
-        pad(args.input_path, args.needed_padding, args.output_path)
+        pad(args.input_path, args.needed_padding, args.pad_start, args.output_path)
 
 
 def handle_calculate_cover_size(args: argparse.Namespace):
