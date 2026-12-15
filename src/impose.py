@@ -15,7 +15,7 @@ A4 = {                  # in points, where 72 points = 1 inch
     "width":  595.276,  # 210 mm
     "height": 841.890,  # 297 mm
 }
-GUTTER_MARGIN = 28.35 # 10 mm on each side
+GUTTER_MARGIN = 14.17 # 5 mm on each side
 
 
 @dataclass
@@ -221,17 +221,24 @@ def impose_leaf(reader: PdfReader, leaf_index: int, first_page: int, last_page: 
             page_image.add_hole_marks(draw_options.hole_count)
         leaf = page_image.to_page()
 
-    leaf_left.rotate(90)
-    leaf_left.scale_to(A4["height"]/2 - GUTTER_MARGIN, A4["width"])
-    leaf_left.transfer_rotation_to_content()
-    leaf.merge_translated_page(leaf_left, ty=A4["height"]/2 + GUTTER_MARGIN, tx=0)
-
-    leaf_right.rotate(90)
-    leaf_right.scale_to(A4["height"]/2 - GUTTER_MARGIN, A4["width"])
-    leaf_right.transfer_rotation_to_content()
-    leaf.merge_page(leaf_right)
+    place_page(leaf, leaf_left, bottom_half=False)
+    place_page(leaf, leaf_right, bottom_half=True)
 
     return leaf
+
+
+def place_page(leaf: PageObject, page: PageObject, bottom_half: bool):
+    width = float(page.mediabox.width)
+    height = float(page.mediabox.height)
+    scale = min((A4["height"]/2 - GUTTER_MARGIN) / width, A4["width"] / height)
+
+    page.scale_by(scale)
+    page.rotate(90)
+    page.transfer_rotation_to_content()
+
+    tx = (A4["width"] - height*scale) / 2
+    ty = 0 if bottom_half else A4["height"] - width*scale  # keep the gutter at the fold
+    leaf.merge_translated_page(page, tx=tx, ty=ty)
 
 
 def validate_number_of_pages(num_pages: int, input_path: Path, pages_per_signature: int = PAGES_PER_SHEET):
