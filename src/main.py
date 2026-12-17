@@ -4,9 +4,6 @@ import argparse
 from pypdf import PdfReader, PdfWriter
 from pathlib import Path
 
-from impose import impose, DrawOptions, OutputOptions, SignatureOptions
-from pad import pad
-
 
 def main():
     parser = argparse.ArgumentParser(
@@ -118,11 +115,83 @@ def main():
         help="Output padded PDF to this path instead of overwriting the input file"
     )
 
+    make_cover = subparsers.add_parser("make-cover", help="Generate a cover for a book") 
+    make_cover.set_defaults(func=handle_make_cover)
+
+    make_cover.add_argument(
+        "spine_size",
+        metavar="spine",
+        type=float,
+        help="The spine's thickness in milimeters"
+    )
+
+    make_cover.add_argument(
+        "-b", "--buffer",
+        dest="buffer",
+        type=float,
+        default=0,
+        help="Add a buffer length to each end (in milimeters)"
+    )
+
+    make_cover.add_argument(
+        "-m", "--draw-marks",
+        dest="draw_marks",
+        action="store_true",
+        help="Enable drawing marks showing spine area and buffers"
+    )
+
+    make_cover.add_argument(
+        "-c", "--cover",
+        dest="cover_path",
+        type=Path,
+        help="A single-page PDF containing the cover image"
+    )
+
+    make_cover.add_argument(
+        "-a", "--author",
+        dest="author",
+        type=str,
+        help="Author name to display on the spine"
+    )
+
+    make_cover.add_argument(
+        "-t", "--title",
+        dest="title",
+        type=str,
+        help="Book title to display on the spine"
+    )
+
+    make_cover.add_argument(
+        "-f", "--font",
+        dest="font",
+        type=str,
+        default=None,
+        help="Font for spine text: must be a built-in font name (e.g. Times-Roman)"
+    )
+
+    make_cover.add_argument(
+        "--title-font",
+        dest="title_font",
+        type=str,
+        default=None,
+        help="Font for the title only (default: same as --font, or bold Helvetica)"
+    )
+
+    make_cover.add_argument(
+        "-o", "--output",
+        dest="output_path",
+        type=Path,
+        default=Path("cover.pdf"),
+        help="Output path for the generated cover (default: cover.pdf)"
+    )
+
     args = parser.parse_args()
     args.func(args)
 
 
 def handle_impose(args: argparse.Namespace):
+    from impose import impose, DrawOptions, OutputOptions, SignatureOptions
+
     validate_input_file(args.input_path)
     args.output_dir.mkdir(exist_ok=True)
 
@@ -134,6 +203,8 @@ def handle_impose(args: argparse.Namespace):
 
 
 def handle_pad(args: argparse.Namespace):
+    from pad import pad
+
     validate_input_file(args.input_path)
 
     if args.output_path is None and not args.skip_confirmation:
@@ -146,6 +217,35 @@ def handle_pad(args: argparse.Namespace):
         pad(args.input_path, args.needed_padding, args.pad_start, args.input_path)
     else:
         pad(args.input_path, args.needed_padding, args.pad_start, args.output_path)
+
+
+def handle_make_cover(args: argparse.Namespace):
+    from make_cover import make_cover, BUILTIN_FONTS
+
+    if args.cover_path is not None:
+        validate_input_file(args.cover_path)
+        if len(PdfReader(args.cover_path).pages) != 1:
+            print(f"[!] Error: Cover PDF must be a single page: {args.cover_path}", file=sys.stderr)
+            sys.exit(1)
+
+    if args.buffer < 0:
+        print(f"[!] Error: Buffer cannot be negative (got {args.buffer})", file=sys.stderr)
+        sys.exit(1)
+    if args.spine_size < 0:
+        print(f"[!] Error: Spine cannot be negative (got {args.spine_size})", file=sys.stderr)
+        sys.exit(1)
+
+    for font in [f for f in {args.font, args.title_font} if f is not None]:
+        if font.lower() not in BUILTIN_FONTS:
+            available_fonts = ', '.join(sorted(BUILTIN_FONTS.values()))
+            print(f"[!] Error: {args.font} is unavailable. Available fonts: {available_fonts}", file=sys.stderr)
+            sys.exit(-1)
+
+    writer = make_cover(
+        args.spine_size, args.buffer, args.draw_marks, args.cover_path, args.author, args.title, args.font, args.title_font
+    )
+    writer.write(args.output_path)
+    print(f"[*] Generated cover: {args.output_path}")
 
 
 def validate_input_file(input_path: Path):

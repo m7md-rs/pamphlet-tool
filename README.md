@@ -1,7 +1,7 @@
 # pamphlet-tool
 Prepare PDFs for printing.
 
-This is a simple [imposition](https://en.wikipedia.org/wiki/Imposition) script that arranges a PDF into [4-up](https://en.wikipedia.org/wiki/Folio) A4 sheets for printing & binding. It supports imposing into multiple signatures or a single textblock, and it works with duplex and single-sided printers. 
+This is mainly an [imposition](https://en.wikipedia.org/wiki/Imposition) script that arranges a PDF into [4-up](https://en.wikipedia.org/wiki/Folio) A4 sheets for printing & binding. It supports imposing into multiple signatures or a single textblock, and it works with duplex and single-sided printers. It also allows for generating printable book covers.
 
 ## Installation
 First, clone the repository: 
@@ -34,4 +34,4 @@ source "$p/venv/bin/activate" && "$p/venv/bin/python" "$p/src/main.py" $@ && dea
 ```
 
 ## Usage
-See the `--help` menu for options. There are two main commands in `pamphlet-tool`: `impose`, which actually does the imposition work; and `pad`, which adds a number of blank pages if imposition is not possible with the current number of pages. Each has their own `--help` menu.
+See the `--help` menu for options. There are two main commands in `pamphlet-tool`: `impose`, which contains the imposition functionality; and `make-cover`, which allows for cover generation. There is also the `pad` command as an auxiliary for imposition.
